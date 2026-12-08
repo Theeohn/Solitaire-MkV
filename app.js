@@ -365,10 +365,6 @@
     return q;
   }
 
-  function slotForSuit(s) {
-    return Math.max(0, FOUND_SLOT_SUIT.indexOf(s));
-  }
-
   function enterWin() {
     gameState = STATES.WIN;
     winQueue = buildWinQueue();
@@ -378,20 +374,27 @@
     winInterval = setInterval(winTick, 40);
   }
 
-  // Bounce area: the screen inside the bezel margin
-  const B_LEFT = 8,
-    B_RIGHT = 392,
-    B_FLOOR = 292;
+  // Bounce area: the whole drawing area, like the 3000a holotape (cards may
+  // pass under the bezel at the edges)
+  const B_LEFT = 0,
+    B_RIGHT = 400,
+    B_FLOOR = 300;
 
   function winTick() {
     'ram';
     if (!bouncer) {
       if (winIdx >= winQueue.length) return stopWin();
-      const card = winQueue[winIdx++],
-        slot = slotForSuit(suitIdx(card));
+      // The foundation slot is worked out here rather than in a helper:
+      // terser inlined a helper into a hoisted 'var' named like the screen
+      // buffer, and Espruino doesn't hoist 'var', so the win animation
+      // overwrote G and crashed with 'Function "setColor" not found!'.
+      const card = winQueue[winIdx++];
       bouncer = {
         card: card,
-        x: C.FOUND_X + slot * C.FOUND_SPACING + C.CARD_W / 2,
+        x:
+          C.FOUND_X +
+          FOUND_SLOT_SUIT.indexOf((card / 13) | 0) * C.FOUND_SPACING +
+          C.CARD_W / 2,
         y: C.ROW1_Y + C.CARD_H / 2,
         vx: (rnd(7) - 3 || 2) * 2,
         vy: (-2 - rnd(3)) * 2,
